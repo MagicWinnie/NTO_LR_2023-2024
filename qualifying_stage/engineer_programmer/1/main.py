@@ -57,6 +57,7 @@ def get_image(url):
 def solution(img):
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
 
+    areas = {}
     for key in hsv_params:
         img_thresh = cv2.inRange(
             hsv,
@@ -66,15 +67,19 @@ def solution(img):
         _, contours, _ = cv2.findContours(img_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         if contours:
             max_contour = max(contours, key=cv2.contourArea)
-            print(f"{key}: {cv2.contourArea(max_contour)}")
+            areas[key] = cv2.contourArea(max_contour)
         else:
-            print(f"{key}: 0")
+            areas[key] = 0
+
+    return areas
 
 
 def main():
     url = input()
     img = get_image(url)
-    solution(img)
+    areas = solution(img)
+    for color, area in areas.items():
+        print(f"{color}: {area}")
 
 
 if __name__ == "__main__":
