@@ -54,10 +54,7 @@ def get_image(url):
     return img
 
 
-def main():
-    url = input()
-    img = get_image(url)
-
+def solution(img):
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
 
     for key in hsv_params:
@@ -72,6 +69,12 @@ def main():
             print(f"{key}: {cv2.contourArea(max_contour)}")
         else:
             print(f"{key}: 0")
+
+
+def main():
+    url = input()
+    img = get_image(url)
+    solution(img)
 
 
 if __name__ == "__main__":
