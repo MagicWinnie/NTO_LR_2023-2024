@@ -1,5 +1,4 @@
-qualifying_stage/engineer_programmer/2/*/*.png
-qualifying_stage/engineer_programmer/2/*.txt
+.vscode/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
