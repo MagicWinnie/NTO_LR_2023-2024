@@ -1,0 +1,16 @@
+material nto_flying_goat/rhombus_blue
+{
+    technique
+    {
+        pass
+        {
+            alpha_rejection greater 128
+            texture_unit
+            {
+                texture rhombus_blue.png
+                filtering none
+                scale 1.0 1.0
+            }
+        }
+    }
+}

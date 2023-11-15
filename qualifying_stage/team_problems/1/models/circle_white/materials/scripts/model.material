@@ -1,0 +1,16 @@
+material nto_flying_goat/circle_white
+{
+    technique
+    {
+        pass
+        {
+            alpha_rejection greater 128
+            texture_unit
+            {
+                texture circle_white.png
+                filtering none
+                scale 1.0 1.0
+            }
+        }
+    }
+}

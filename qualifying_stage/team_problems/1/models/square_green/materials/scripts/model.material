@@ -1,0 +1,16 @@
+material nto_flying_goat/square_green
+{
+    technique
+    {
+        pass
+        {
+            alpha_rejection greater 128
+            texture_unit
+            {
+                texture square_green.png
+                filtering none
+                scale 1.0 1.0
+            }
+        }
+    }
+}
