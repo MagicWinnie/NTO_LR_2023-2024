@@ -3,7 +3,7 @@ import os
 import glob
 import shutil
 
-FIGURE_SIZE = 0.5  # m
+FIGURE_SIZE = 0.5  # метры
 FIGURES_DIR = "figures"
 MODELS_DIR = "models"
 files = glob.glob(os.path.join(FIGURES_DIR, "*.png"))

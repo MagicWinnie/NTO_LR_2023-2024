@@ -4,9 +4,6 @@
 По вопросам обращаться к: [@okonesh_dmitriy](https://t.me/okonesh_dmitriy)  
 Версия: 1.0 (15.11.2023)
 
-## Примечание
-Все команды упомянутые в инструкции, могут быть запущены из любой директории, если не сказано обратное.  
-
 ## Создание мира
 1. Создадим пустой файл `nto_flying_goat.world` в директории `~/catkin_ws/src/clover/clover_simulation/resources/worlds`. 
 2. В файле `~/catkin_ws/src/clover/clover_simulation/launch/simulator.launch` меняем значение аргумента `world_name` на `$(find clover_simulation)/resources/worlds/nto_flying_goat.world`:
@@ -40,11 +37,12 @@
     ```
 <!-- 4. Переместим созданную папку с моделью `aruco_map_flying_goat_txt` из директории `~/.gazebo/models` в директорию `~/catkin_ws/src/clover/clover_simulation/models`   -->
 ## Создание фигур
-1. С помощью написанного python-скрипта `create_figures.py` создадим заданные в условии фигуры в директории `./figures`. Формат файлов &mdash; `.png`, размер &mdash; `512x512 px`.
-2. С помощью написанного python-скрипта `create_models.py` создадим модели по сгенерированными в прошлом пункте фигурам в директории `./models`.
+1. Запустим python-скрипт `create_figures.py`, чтобы сгенерировать текстуры фигур по условию. С помощью библиотеки OpenCV, скрипт создает `.png` текстуры размером `512x512 px` в директории `./figures`. Эта директория является временной и не нужно куда-то ее копировать.
+2. Запустим python-скрипт `create_models.py`, чтобы создать gazebo-модели по сгенерированным в прошлом пункте текстурам и информации из условия. Директория `./models` хранит gazebo-модели.
 3. Скопируем содержимое директории `models` в директорию `~/catkin_ws/src/clover/clover_simulation/models`  
 ## Размещение фигур в симуляторе
-1. В файл `~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world` добавить информацию о расположении моделей, выведенный в терминал с помощью скрипта `create_world.py`.  
+1. Запустим python-скрипт `create_world.py`, чтобы сгенерировать информацию о расположении моделей в мире. Информация будет выведена в терминал.  
+2. Скопируем выведенную информацию в файл `~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world` после модели `model://parquet_plane`.  
 ## Источники
 1. Файлы других моделей в `~/catkin_ws/src/clover/clover_simulation/models`
 2. https://clover.coex.tech/ru/aruco_map.html  

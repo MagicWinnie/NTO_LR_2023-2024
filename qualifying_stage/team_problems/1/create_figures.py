@@ -11,6 +11,7 @@ FIGURES_DIR = "figures"
 H, W = 512, 512
 INF = 100000
 
+# создаем директорию для записи файлов, если не существует
 os.makedirs(FIGURES_DIR, exist_ok=True)
 
 
@@ -58,14 +59,16 @@ for pts, color, name in figures:
     # Нарисовать точки
     cv2.fillPoly(image, [np.array(pts, dtype=np.int64)], color)
 
+    # Убрать пустые пиксели с границ
     y_nonzero, x_nonzero, _ = np.nonzero(image)
     if np.max(y_nonzero) - np.min(y_nonzero) > np.max(x_nonzero) - np.min(x_nonzero):
         image = image[np.min(y_nonzero) : np.max(y_nonzero), np.min(y_nonzero) : np.max(y_nonzero)]
     else:
         image = image[np.min(x_nonzero) : np.max(x_nonzero), np.min(x_nonzero) : np.max(x_nonzero)]
+    # Сделать все изображения одного размера
     image = cv2.resize(image, (H, W))
 
-    # Записать файл
+    # Записать изображения для текстуры
     cv2.imwrite(os.path.join(FIGURES_DIR, name + ".png"), image)
     # cv2.imshow("image", image)
     # cv2.waitKey(0)
