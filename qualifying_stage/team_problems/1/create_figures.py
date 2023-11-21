@@ -9,6 +9,7 @@ import numpy as np
 
 FIGURES_DIR = "figures"
 H, W = 512, 512
+INF = 100000
 
 os.makedirs(FIGURES_DIR, exist_ok=True)
 
@@ -35,8 +36,8 @@ def polygon(sides, radius, rotation=0):
 figures = (
     (polygon(5, min(W // 2, H // 2), math.pi), (0, 255, 0, 255), "pentagon_green"),
     (polygon(5, min(W // 2, H // 2), math.pi), (0, 0, 255, 255), "pentagon_red"),
-    (polygon(100000, min(W // 2, H // 2), math.pi), (0, 255, 255, 255), "circle_yellow"),
-    (polygon(100000, min(W // 2, H // 2), math.pi), (255, 255, 255, 255), "circle_white"),
+    (polygon(INF, min(W // 2, H // 2), math.pi), (0, 255, 255, 255), "circle_yellow"),
+    (polygon(INF, min(W // 2, H // 2), math.pi), (255, 255, 255, 255), "circle_white"),
     (polygon(4, min(W // 2, H // 2), math.pi / 2), (0, 255, 255, 255), "rhombus_yellow"),
     (polygon(4, min(W // 2, H // 2), math.pi / 2), (255, 0, 0, 255), "rhombus_blue"),
     (polygon(4, min(W // 2, H // 2), math.pi / 4), (0, 0, 255, 255), "square_red"),
