@@ -7,8 +7,8 @@ def distance(a, b):
 
 
 MODELS_DIR = "models"
-MIN_X, MAX_X = 0.5, 3.5
-MIN_Y, MAX_Y = 0.5, 5.3
+MIN_X, MAX_X = 0.2, 3.5
+MIN_Y, MAX_Y = 0.2, 5.3
 DISTANCE_THRESHOLD = 0.9
 
 coordinates = set()
