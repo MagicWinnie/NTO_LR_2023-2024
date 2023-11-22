@@ -5,7 +5,8 @@
 Версия: 1.0 (15.11.2023)
 
 ## Создание мира
-1. Создадим пустой файл `nto_flying_goat.world` в директории `~/catkin_ws/src/clover/clover_simulation/resources/worlds`. 
+1. Создадим пустой файл `nto_flying_goat.world` в директории `~/catkin_ws/src/clover/clover_simulation/resources/worlds`:  
+`echo "" > ~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world`
 2. В файле `~/catkin_ws/src/clover/clover_simulation/launch/simulator.launch` меняем значение аргумента `world_name` на `$(find clover_simulation)/resources/worlds/nto_flying_goat.world`:
     ```xml
     <arg name="world_name" value="$(find clover_simulation)/resources/worlds/nto_flying_goat.world"/>
@@ -39,7 +40,8 @@
 ## Создание фигур
 1. Запустим python-скрипт `create_figures.py`, чтобы сгенерировать текстуры фигур по условию. С помощью библиотеки OpenCV, скрипт создает `.png` текстуры размером `512x512 px` в директории `./figures`. Эта директория является временной и не нужно куда-то ее копировать.
 2. Запустим python-скрипт `create_models.py`, чтобы создать gazebo-модели по сгенерированным в прошлом пункте текстурам и информации из условия. Директория `./models` хранит gazebo-модели.
-3. Скопируем содержимое директории `models` в директорию `~/catkin_ws/src/clover/clover_simulation/models`  
+3. Скопируем содержимое директории `models` в директорию `~/catkin_ws/src/clover/clover_simulation/models`:  
+`cp -a ./models/. ~/catkin_ws/src/clover/clover_simulation/models`
 ## Размещение фигур в симуляторе
 1. Запустим python-скрипт `create_world.py`, чтобы сгенерировать информацию о расположении моделей в мире. Информация будет выведена в терминал.  
 2. Скопируем выведенную информацию в файл `~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world` после модели `model://parquet_plane`.  
