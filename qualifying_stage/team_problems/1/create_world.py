@@ -27,10 +27,9 @@ for dir in os.listdir(MODELS_DIR):
     print(
         """    <include>
         <uri>model://{}</uri>
-        <name>{}</name>
         <pose>{} {} 0 0 0 0</pose>
     </include>""".format(
-            dir, dir.replace("_", " ").title(), round(x, 3), round(y, 3)
+            dir, round(x, 3), round(y, 3)
         )
     )
 

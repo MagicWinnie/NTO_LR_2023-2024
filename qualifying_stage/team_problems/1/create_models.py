@@ -58,11 +58,11 @@ for file in files:
         fp.write(
             """<?xml version="1.0"?>
 <sdf version="1.5">
-    <model name="nto_flying_goat_{}">
+    <model name="{}">
         <static>true</static>
-        <link name="nto_flying_goat_{}_link">
+        <link name="link">
             <pose>0 0 1e-3 0 0 0</pose>
-            <visual name="visual_nto_flying_goat_{}">
+            <visual name="visual">
                 <cast_shadows>false</cast_shadows>
                 <geometry>
                     <box>
@@ -80,7 +80,7 @@ for file in files:
         </link>
     </model>
 </sdf>""".format(
-                name, name, name, FIGURE_SIZE, FIGURE_SIZE, name, name, name
+                name, FIGURE_SIZE, FIGURE_SIZE, name, name, name
             )
         )
 

@@ -1,0 +1,16 @@
+material nto_flying_goat/pentagon_green
+{
+    technique
+    {
+        pass
+        {
+            alpha_rejection greater 128
+            texture_unit
+            {
+                texture pentagon_green.png
+                filtering none
+                scale 1.0 1.0
+            }
+        }
+    }
+}

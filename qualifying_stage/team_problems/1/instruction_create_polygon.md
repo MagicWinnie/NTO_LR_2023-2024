@@ -2,7 +2,7 @@
 
 Команда: **FlyingGOAT**  
 По вопросам обращаться к: [@okonesh_dmitriy](https://t.me/okonesh_dmitriy)  
-Версия: 1.0 (15.11.2023)
+Версия: 1.0 (22.11.2023)
 
 ## Создание мира
 1. Создадим пустой файл `nto_flying_goat.world` в директории `~/catkin_ws/src/clover/clover_simulation/resources/worlds`:  
@@ -36,7 +36,8 @@
     ```shell
     rosrun clover_simulation aruco_gen --single-model --source-world=$(catkin_find clover_simulation resources/worlds/clover.world) $(catkin_find aruco_pose map/map_flying_goat.txt) > $(catkin_find clover_simulation resources/worlds/nto_flying_goat.world)
     ```
-<!-- 4. Переместим созданную папку с моделью `aruco_map_flying_goat_txt` из директории `~/.gazebo/models` в директорию `~/catkin_ws/src/clover/clover_simulation/models`   -->
+4. Переместим созданную папку с моделью `aruco_map_flying_goat_txt` из директории `~/.gazebo/models` в директорию `~/catkin_ws/src/clover/clover_simulation/models`:  
+`mv ~/.gazebo/models/aruco_map_flying_goat_txt ~/catkin_ws/src/clover/clover_simulation/models`
 ## Создание фигур
 1. Запустим python-скрипт `create_figures.py`, чтобы сгенерировать текстуры фигур по условию. С помощью библиотеки OpenCV, скрипт создает `.png` текстуры размером `512x512 px` в директории `./figures`. Эта директория является временной и не нужно куда-то ее копировать.
 2. Запустим python-скрипт `create_models.py`, чтобы создать gazebo-модели по сгенерированным в прошлом пункте текстурам и информации из условия. Директория `./models` хранит gazebo-модели.

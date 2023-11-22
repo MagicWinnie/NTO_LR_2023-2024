@@ -400,8 +400,9 @@ code {
 <li>Выполняем следующую команду для создания нового мира с ранее сгенерированной картой маркеров:<pre class="hljs"><code><div>rosrun clover_simulation aruco_gen --single-model --source-world=$(catkin_find clover_simulation resources/worlds/clover.world) $(catkin_find aruco_pose map/map_flying_goat.txt) &gt; $(catkin_find clover_simulation resources/worlds/nto_flying_goat.world)
 </div></code></pre>
 </li>
+<li>Переместим созданную папку с моделью <code>aruco_map_flying_goat_txt</code> из директории <code>~/.gazebo/models</code> в директорию <code>~/catkin_ws/src/clover/clover_simulation/models</code>:<br>
+<code>mv ~/.gazebo/models/aruco_map_flying_goat_txt ~/catkin_ws/src/clover/clover_simulation/models</code></li>
 </ol>
-<!-- 4. Переместим созданную папку с моделью `aruco_map_flying_goat_txt` из директории `~/.gazebo/models` в директорию `~/catkin_ws/src/clover/clover_simulation/models`   -->
 <h2 id="%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D1%84%D0%B8%D0%B3%D1%83%D1%80">Создание фигур</h2>
 <ol>
 <li>Запустим python-скрипт <code>create_figures.py</code>, чтобы сгенерировать текстуры фигур по условию. С помощью библиотеки OpenCV, скрипт создает <code>.png</code> текстуры размером <code>512x512 px</code> в директории <code>./figures</code>. Эта директория является временной и не нужно куда-то ее копировать.</li>
