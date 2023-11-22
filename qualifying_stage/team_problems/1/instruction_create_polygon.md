@@ -48,8 +48,8 @@
 2. Скопируем выведенную информацию в файл `~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world` после модели `model://parquet_plane`.  
 ## Источники
 1. Файлы других моделей в `~/catkin_ws/src/clover/clover_simulation/models`
-2. https://clover.coex.tech/ru/aruco_map.html  
-3. https://clover.coex.tech/ru/simulation_usage.html  
-4. https://classic.gazebosim.org/tutorials?tut=build_model&cat=build_robot  
-5. https://answers.gazebosim.org/question/3062/including-multiple-copies-of-the-same-model-in-the-fileworld/  
+2. <https://clover.coex.tech/ru/aruco_map.html>  
+3. <https://clover.coex.tech/ru/simulation_usage.html>  
+4. <https://classic.gazebosim.org/tutorials?tut=build_model&cat=build_robot>  
+5. <https://answers.gazebosim.org/question/3062/including-multiple-copies-of-the-same-model-in-the-fileworld/>  
 
