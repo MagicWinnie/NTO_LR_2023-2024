@@ -258,8 +258,7 @@ navigate_wait(x_hexagon, y_hexagon, SAFE_Z, frame_id="aruco_map")
 cr.do_recognition = False
 set_effect(effect="blink", r=255, g=0, b=0)
 rospy.sleep(1)
-navigate_wait(x_hexagon, y_hexagon, 0.8, frame_id="aruco_map")
-rospy.sleep(1)
+navigate_wait(x_hexagon, y_hexagon, 0.6, frame_id="aruco_map")
 land_wait()
 
 # turn off led
