@@ -2,10 +2,10 @@ import math
 import rospy
 import cv2
 import numpy as np
-from clover import srv
+from clover import srv, long_callback
 from clover.srv import SetLEDEffect
 from cv_bridge import CvBridge
-from sensor_msgs.msg import Image, CameraInfo, Range
+from sensor_msgs.msg import Image, CameraInfo
 from std_srvs.srv import Trigger
 import tf2_ros
 import tf2_geometry_msgs
@@ -42,40 +42,41 @@ def land_wait():
 
 class ComputerVision:
     def __init__(self):
+        self.do_recognition = False
         # color related
         self.colors = {
             "blue": {
-                "h_low": 118,
-                "s_low": 161,
-                "v_low": 127,
-                "h_high": 125,
+                "h_low": 91,
+                "s_low": 255,
+                "v_low": 255,
+                "h_high": 180,
                 "s_high": 255,
                 "v_high": 255,
                 "color": (127, 30, 0),
             },
             "green": {
-                "h_low": 44,
-                "s_low": 161,
-                "v_low": 127,
-                "h_high": 81,
+                "h_low": 55,
+                "s_low": 255,
+                "v_low": 255,
+                "h_high": 98,
                 "s_high": 255,
                 "v_high": 255,
                 "color": (30, 127, 0),
             },
             "yellow": {
-                "h_low": 19,
-                "s_low": 167,
-                "v_low": 139,
-                "h_high": 39,
+                "h_low": 4,
+                "s_low": 255,
+                "v_low": 255,
+                "h_high": 41,
                 "s_high": 255,
                 "v_high": 255,
                 "color": (0, 127, 127),
             },
             "red": {
                 "h_low": 0,
-                "s_low": 101,
-                "v_low": 135,
-                "h_high": 0,
+                "s_low": 255,
+                "v_low": 255,
+                "h_high": 12,
                 "s_high": 255,
                 "v_high": 255,
                 "color": (0, 30, 127),
@@ -83,27 +84,20 @@ class ComputerVision:
             "white": {
                 "h_low": 0,
                 "s_low": 0,
-                "v_low": 199,
-                "h_high": 180,
-                "s_high": 16,
+                "v_low": 255,
+                "h_high": 0,
+                "s_high": 0,
                 "v_high": 255,
                 "color": (127, 127, 127),
             },
         }
         # figures
         self.figures = {
-            figure: {"x": 0, "y": 0, "count": 0}
-            for figure in (
-                "pentagon_g",
-                "pentagon_r",
-                "circle_y",
-                "circle_w",
-                "rhombus_y",
-                "rhombus_b",
-                "square_r",
-                "square_g",
-                "hexagon_b",
-            )
+            "pentagon": {"green": {"x": 0, "y": 0, "count": 0}, "red": {"x": 0, "y": 0, "count": 0}},
+            "circle": {"yellow": {"x": 0, "y": 0, "count": 0}, "white": {"x": 0, "y": 0, "count": 0}},
+            "rhombus": {"yellow": {"x": 0, "y": 0, "count": 0}, "blue": {"x": 0, "y": 0, "count": 0}},
+            "square": {"red": {"x": 0, "y": 0, "count": 0}, "green": {"x": 0, "y": 0, "count": 0}},
+            "hexagon": {"blue": {"x": 0, "y": 0, "count": 0}},
         }
         # camera parameters
         self.cameraMatrix = np.zeros((3, 3), dtype="float64")
@@ -122,7 +116,7 @@ class ComputerVision:
         self.image_raw = np.zeros((240, 320, 3), dtype="uint8")
         self.bridge = CvBridge()
         self.camera_info_sub = rospy.Subscriber("/main_camera/camera_info", CameraInfo, self.camera_info_clb)
-        self.image_sub = rospy.Subscriber("/main_camera/image_raw_throttled", Image, self.img_callback)
+        self.image_sub = rospy.Subscriber("/main_camera/image_raw_throttled", Image, self.img_callback, queue_size=1)
         self.image_pub = rospy.Publisher("FlyingGOAT/result", Image, queue_size=1)
         self.tf_buffer = tf2_ros.Buffer()
         self.listener = tf2_ros.TransformListener(self.tf_buffer)
@@ -135,10 +129,14 @@ class ComputerVision:
 
     def img_callback(self, msg):
         self.image_raw = self.bridge.imgmsg_to_cv2(msg, "bgr8")
-        set_effect(effect="blink", r=255, g=255, b=0)
-        self.recognition()
-        set_effect(r=0, g=255, b=0)
+        if self.do_recognition:
+            set_effect(effect="blink", r=255, g=255, b=0)
+            self.recognition()
+            set_effect(r=0, g=255, b=0)
+        else:
+            self.image_pub.publish(self.bridge.cv2_to_imgmsg(self.image_raw, "bgr8"))  # mono8
 
+    @long_callback
     def recognition(self):
         hsv = cv2.cvtColor(self.image_raw, cv2.COLOR_BGR2HSV)
         img = self.image_raw.copy()
@@ -160,31 +158,27 @@ class ComputerVision:
                 ):
                     continue
 
-                approx = cv2.approxPolyDP(contour, 0.01 * cv2.arcLength(contour, True), True)
+                approx = cv2.approxPolyDP(contour, 0.04 * cv2.arcLength(contour, True), True)
 
                 M = cv2.moments(contour)
                 if M["m00"] != 0:
                     x = int(M["m10"] / M["m00"])
                     y = int(M["m01"] / M["m00"])
 
-                    correct = False
+                    shape = ""
                     if len(approx) == 4 and color in ("yellow", "blue"):
-                        text = f"rhombus, {color}"
-                        correct = True
+                        shape = "rhombus"
                     elif len(approx) == 4 and color in ("red", "green"):
-                        text = f"square, {color}"
-                        correct = True
+                        shape = "square"
                     elif len(approx) == 5 and color in ("green", "red"):
-                        text = f"pentagon, {color}"
-                        correct = True
+                        shape = "pentagon"
                     elif len(approx) == 6 and color == "blue":
-                        text = f"hexagon, {color}"
-                        correct = True
+                        shape = "hexagon"
                     elif len(approx) > 6 and cv2.isContourConvex(approx) and color in ("yellow", "white"):
-                        text = f"circle, {color}"
-                        correct = True
+                        shape = "circle"
+                    text = f"{shape}, {color}"
 
-                    if correct:
+                    if shape:
                         cv2.drawContours(img, [contour], 0, values["color"], 3)
                         text_size, _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
                         cv2.rectangle(img, (x, y), (x + text_size[0], y + text_size[1]), (255, 255, 255), -1)
@@ -200,7 +194,7 @@ class ComputerVision:
 
                         _, _, tvec = cv2.solvePnP(
                             np.array(self.objectPoint, dtype="float32"),
-                            np.array([p[0] for p in approx], dtype="float32"),
+                            np.array([(bx, by + bh), (bx + bw, by + bh), (bx + bw, by), (bx, by)], dtype="float32"),
                             self.cameraMatrix,
                             self.distCoeffs,
                         )
@@ -211,10 +205,11 @@ class ComputerVision:
                             "main_camera_optical",
                             "aruco_map",
                         )
-                        key = text.split(", ")[0] + "_" + text.split(", ")[1][0]
-                        self.figures[key]["x"] += cX_map
-                        self.figures[key]["y"] += cY_map
-                        self.figures[key]["count"] += 1
+                        print(f"{color} {shape}, coords = ({round(cX_map, 3)}, {round(cY_map, 3)})")
+
+                        self.figures[shape][color]["x"] += cX_map
+                        self.figures[shape][color]["y"] += cY_map
+                        self.figures[shape][color]["count"] += 1
 
         self.image_pub.publish(self.bridge.cv2_to_imgmsg(img, "bgr8"))  # mono8
 
@@ -225,36 +220,62 @@ class ComputerVision:
         point_from.point.x = x
         point_from.point.y = y
         point_from.point.z = z
-        point_to = self.tf_buffer.transform(point_from, frameto, rospy.Duration(0.5))
+        point_to = self.tf_buffer.transform(point_from, frameto, rospy.Duration(0.2))
         return point_to.point.x, point_to.point.y, point_to.point.z
 
 
-SAFE_Z = 1  # safe altitude to fly (in meters)
+SAFE_Z = 1.2  # safe altitude to fly (in meters)
 
 cr = ComputerVision()
 
 # takeoff (#1)
 set_effect(effect="blink", r=0, g=0, b=255)
 navigate_wait(0, 0, SAFE_Z, frame_id="body", auto_arm=True)
+cr.do_recognition = True
 rospy.sleep(1)
 # use green color while flying (#2)
 set_effect(r=0, g=255, b=0)
 
-navigate_wait(0, 5.5, SAFE_Z, frame_id="aruco_map")
+navigate_wait(0.0, 5.2, SAFE_Z, speed=0.3, frame_id="aruco_map")
+rospy.sleep(1)
+navigate_wait(1.2, 5.2, SAFE_Z, speed=0.3, frame_id="aruco_map")
+rospy.sleep(1)
+navigate_wait(1.2, 0.3, SAFE_Z, speed=0.3, frame_id="aruco_map")
+rospy.sleep(1)
+navigate_wait(2.4, 0.3, SAFE_Z, speed=0.3, frame_id="aruco_map")
+rospy.sleep(1)
+navigate_wait(2.4, 5.2, SAFE_Z, speed=0.3, frame_id="aruco_map")
+rospy.sleep(1)
+navigate_wait(3.2, 5.2, SAFE_Z, speed=0.3, frame_id="aruco_map")
+rospy.sleep(1)
+navigate_wait(3.2, 0.3, SAFE_Z, speed=0.3, frame_id="aruco_map")
+rospy.sleep(1)
 
 # move to blue hexagon and land (#4)
-navigate_wait(0, 0, SAFE_Z, frame_id="aruco_map")
+x_hexagon = cr.figures["hexagon"]["blue"]["x"] / cr.figures["hexagon"]["blue"]["count"]
+y_hexagon = cr.figures["hexagon"]["blue"]["y"] / cr.figures["hexagon"]["blue"]["count"]
+navigate_wait(x_hexagon, y_hexagon, SAFE_Z, frame_id="aruco_map")
+cr.do_recognition = False
 set_effect(effect="blink", r=255, g=0, b=0)
 rospy.sleep(1)
+navigate_wait(x_hexagon, y_hexagon, 0.8, frame_id="aruco_map")
+rospy.sleep(1)
 land_wait()
-
-print(cr.figures)
 
 # turn off led
 set_effect(r=0, g=0, b=0)
 
 # write result.txt (#5)
 result = ""
+for i, (shape, colors) in enumerate(cr.figures.items()):
+    result += f"{i + 1}) {shape.capitalize()} - {len(colors)}, Colors - "
+    for color in colors:
+        result += f"{color.capitalize()},"
+    result += " Coords - "
+    for color, coords in colors.items():
+        result += f"({round(coords['x'] / coords['count'], 3)}, {round(coords['y'] / coords['count'], 3)}),"
+    result = result[:-1]
+    result += "\n"
 print(result)
 with open("FlyingGOAT_result.txt", "w") as output_file:
     output_file.write(result)
