@@ -12,7 +12,7 @@
       <uri>model://parquet_plane</uri>
       <pose>0 0 -0.01 0 0 0</pose>
     </include>
-    
+
     <include>
         <uri>model://square_red</uri>
         <pose>0.488 3.122 0 0 0 0</pose>
