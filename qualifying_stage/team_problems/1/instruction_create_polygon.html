@@ -342,7 +342,7 @@ code {
 
 /* for inline code */
 :not(pre):not(.hljs) > code {
-	color: #C9AE75; /* Change the old color so it seems less like an error */
+	color: #856623; /* Change the old color so it seems less like an error */
 	font-size: inherit;
 }
 
@@ -367,18 +367,8 @@ code {
   </script>
 <h1 id="%D0%B8%D0%BD%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%86%D0%B8%D1%8F-%D0%BF%D0%BE-%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D1%8E-%D0%BB%D0%B5%D1%82%D0%BD%D0%BE%D0%B3%D0%BE-%D0%BF%D0%BE%D0%BB%D1%8F">Инструкция по созданию летного поля</h1>
 <p>Команда: <strong>FlyingGOAT</strong><br>
-По вопросам обращаться к: <a href="https://t.me/okonesh_dmitriy">@okonesh_dmitriy</a><br>
-Версия: 1.0 (22.11.2023)</p>
-<h2 id="%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BC%D0%B8%D1%80%D0%B0">Создание мира</h2>
-<ol>
-<li>Создадим пустой файл <code>nto_flying_goat.world</code> в директории <code>~/catkin_ws/src/clover/clover_simulation/resources/worlds</code>:<br>
-<code>echo &quot;&quot; &gt; ~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world</code></li>
-<li>В файле <code>~/catkin_ws/src/clover/clover_simulation/launch/simulator.launch</code> меняем значение аргумента <code>world_name</code> на <code>$(find clover_simulation)/resources/worlds/nto_flying_goat.world</code>:<pre class="hljs"><code><div><span class="hljs-tag">&lt;<span class="hljs-name">arg</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"world_name"</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"$(find clover_simulation)/resources/worlds/nto_flying_goat.world"</span>/&gt;</span>
-</div></code></pre>
-</li>
-</ol>
-<h2 id="%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B0-aruco">Настройка aruco</h2>
-<h3 id="%D0%B2%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%8B-%D1%81-aruco">Включение работы с aruco</h3>
+По вопросам обращаться к: <a href="https://t.me/okonesh_dmitriy">@okonesh_dmitriy</a></p>
+<h2 id="%D0%B2%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%8B-%D1%81-aruco">Включение работы с aruco</h2>
 <ol>
 <li>В файле <code>~/catkin_ws/src/clover/clover/launch/clover.launch</code> выставляем значение аргумента <code>aruco</code> на <code>true</code>:<pre class="hljs"><code><div><span class="hljs-tag">&lt;<span class="hljs-name">arg</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"aruco"</span> <span class="hljs-attr">default</span>=<span class="hljs-string">"true"</span>/&gt;</span>
 </div></code></pre>
@@ -389,7 +379,7 @@ code {
 </div></code></pre>
 </li>
 </ol>
-<h3 id="%D0%B3%D0%B5%D0%BD%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D1%8F-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%BC%D0%B0%D1%80%D0%BA%D0%B5%D1%80%D0%BE%D0%B2">Генерация карты маркеров</h3>
+<h2 id="%D0%B3%D0%B5%D0%BD%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D1%8F-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%BC%D0%B0%D1%80%D0%BA%D0%B5%D1%80%D0%BE%D0%B2">Генерация карты маркеров</h2>
 <ol>
 <li>Выполняем следующую команду для генерации поля маркеров с заданными в условии параметрами:<pre class="hljs"><code><div>rosrun aruco_pose genmap.py 0.3 5 7 0.9 0.9 0 --bottom-left -o map_flying_goat.txt
 </div></code></pre>
@@ -397,7 +387,10 @@ code {
 <li>В файле <code>~/catkin_ws/src/clover/clover/launch/aruco.launch</code> выставляем значение аргумента <code>map</code> на <code>map_flying_goat.txt</code>:<pre class="hljs"><code><div><span class="hljs-tag">&lt;<span class="hljs-name">arg</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"map"</span> <span class="hljs-attr">default</span>=<span class="hljs-string">"map_flying_goat.txt"</span>/&gt;</span>
 </div></code></pre>
 </li>
-<li>Выполняем следующую команду для создания нового мира с ранее сгенерированной картой маркеров:<pre class="hljs"><code><div>rosrun clover_simulation aruco_gen --single-model --source-world=$(catkin_find clover_simulation resources/worlds/clover.world) $(catkin_find aruco_pose map/map_flying_goat.txt) &gt; $(catkin_find clover_simulation resources/worlds/nto_flying_goat.world)
+<li>Выполняем следующую команду для создания нового мира со сгенерированной картой маркеров:<pre class="hljs"><code><div>rosrun clover_simulation aruco_gen --single-model --source-world=$(catkin_find clover_simulation resources/worlds/clover.world) $(catkin_find aruco_pose map/map_flying_goat.txt) &gt; $(catkin_find clover_simulation resources/worlds/nto_flying_goat.world)
+</div></code></pre>
+</li>
+<li>В файле <code>~/catkin_ws/src/clover/clover_simulation/launch/simulator.launch</code> меняем значение аргумента <code>world_name</code> на <code>$(find clover_simulation)/resources/worlds/nto_flying_goat.world</code>:<pre class="hljs"><code><div><span class="hljs-tag">&lt;<span class="hljs-name">arg</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"world_name"</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"$(find clover_simulation)/resources/worlds/nto_flying_goat.world"</span>/&gt;</span>
 </div></code></pre>
 </li>
 <li>Переместим созданную папку с моделью <code>aruco_map_flying_goat_txt</code> из директории <code>~/.gazebo/models</code> в директорию <code>~/catkin_ws/src/clover/clover_simulation/models</code>:<br>
@@ -413,7 +406,7 @@ code {
 <h2 id="%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%89%D0%B5%D0%BD%D0%B8%D0%B5-%D1%84%D0%B8%D0%B3%D1%83%D1%80-%D0%B2-%D1%81%D0%B8%D0%BC%D1%83%D0%BB%D1%8F%D1%82%D0%BE%D1%80%D0%B5">Размещение фигур в симуляторе</h2>
 <ol>
 <li>Запустим python-скрипт <code>create_world.py</code>, чтобы сгенерировать информацию о расположении моделей в мире. Информация будет выведена в терминал.</li>
-<li>Скопируем выведенную информацию в файл <code>~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world</code> после модели <code>model://parquet_plane</code>.</li>
+<li>Скопируем выведенную информацию в файл <code>~/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world</code> после информации о модели <code>model://parquet_plane</code>.</li>
 </ol>
 <h2 id="%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</h2>
 <ol>
@@ -421,7 +414,6 @@ code {
 <li><a href="https://clover.coex.tech/ru/aruco_map.html">https://clover.coex.tech/ru/aruco_map.html</a></li>
 <li><a href="https://clover.coex.tech/ru/simulation_usage.html">https://clover.coex.tech/ru/simulation_usage.html</a></li>
 <li><a href="https://classic.gazebosim.org/tutorials?tut=build_model&amp;cat=build_robot">https://classic.gazebosim.org/tutorials?tut=build_model&amp;cat=build_robot</a></li>
-<li><a href="https://answers.gazebosim.org/question/3062/including-multiple-copies-of-the-same-model-in-the-fileworld/">https://answers.gazebosim.org/question/3062/including-multiple-copies-of-the-same-model-in-the-fileworld/</a></li>
 </ol>
 
 </body>

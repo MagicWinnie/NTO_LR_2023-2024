@@ -2,7 +2,6 @@
 
 Команда: **FlyingGOAT**  
 По вопросам обращаться к: [@okonesh_dmitriy](https://t.me/okonesh_dmitriy)  
-Версия: 1.0 (22.11.2023)
 
 # Инструкция
 1. Скопируйте папку `catkin_ws` с заменой файлов в директорию `/home/USERNAME`, где `USERNAME` &mdash; имя пользователя.
