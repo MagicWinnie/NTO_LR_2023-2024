@@ -23,9 +23,9 @@
     ```xml
     <arg name="map" default="map_flying_goat.txt"/>
     ```
-3. Выполняем следующую команду для создания нового мира со сгенерированной картой маркеров:
+3. Выполним следующую команду для создания нового мира со сгенерированной картой маркеров:
     ```shell
-    rosrun clover_simulation aruco_gen --single-model --source-world=$(catkin_find clover_simulation resources/worlds/clover.world) $(catkin_find aruco_pose map/map_flying_goat.txt) > $(catkin_find clover_simulation resources/worlds/nto_flying_goat.world)
+    rosrun clover_simulation aruco_gen --single-model --source-world=$(catkin_find clover_simulation resources/worlds/clover.world) $(catkin_find aruco_pose map/map_flying_goat.txt) > $(catkin_find clover_simulation resources/worlds)/nto_flying_goat.world
     ```
 4. В файле `~/catkin_ws/src/clover/clover_simulation/launch/simulator.launch` меняем значение аргумента `world_name` на `$(find clover_simulation)/resources/worlds/nto_flying_goat.world`:
     ```xml
