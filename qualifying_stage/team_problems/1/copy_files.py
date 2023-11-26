@@ -1,11 +1,11 @@
 """
-Скрипт для копирования файлов, необходимых для установки мира, из среды catkin_ws 
+Скрипт для копирования файлов, необходимых для установки мира, из среды catkin_ws
 """
 import os
 import shutil
 from distutils.dir_util import copy_tree
 
-HOME = "/home/dmitriy/clover_ros/"
+PATH_TO_CATKIN_WS = "/home/dmitriy/clover_ros/"
 
 files = [
     "/home/dmitriy/clover_ros/catkin_ws/src/clover/clover/launch/clover.launch",
@@ -27,12 +27,12 @@ directories = [
     "/home/dmitriy/clover_ros/catkin_ws/src/clover/clover_simulation/models/square_red/",
 ]
 
-for src in files + directories:
-    src_without_home = src.replace(HOME, "")
-    dst = os.path.dirname(src_without_home)
+for path in files + directories:
+    path_without_prefix = path.replace(PATH_TO_CATKIN_WS, "")
+    dst = os.path.dirname(path_without_prefix)
     if not os.path.exists(dst):
         os.makedirs(dst)
-    if os.path.isfile(src):
-        shutil.copy(src, dst)
+    if os.path.isfile(path):
+        shutil.copy(path, dst)
     else:
-        copy_tree(src, dst)
+        copy_tree(path, dst)
