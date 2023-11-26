@@ -370,8 +370,10 @@ code {
 По вопросам обращаться к: <a href="https://t.me/okonesh_dmitriy">@okonesh_dmitriy</a></p>
 <h1 id="%D0%B8%D0%BD%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%86%D0%B8%D1%8F">Инструкция</h1>
 <ol>
-<li>Скопируйте папку <code>catkin_ws</code> с заменой файлов в директорию <code>/home/USERNAME</code>, где <code>USERNAME</code> — имя пользователя.</li>
+<li>Скопируйте папку <code>catkin_ws</code> из архива с заменой файлов в директорию, содержащую <code>catkin_ws</code> на вашей системе (<code>/home/clover</code> на виртуальной машине):</li>
 </ol>
+<pre class="hljs"><code><div>cp -a ./catkin_ws/. $(dirname $(dirname $(dirname $(catkin_find clover | grep "/src/clover"))))
+</div></code></pre>
 
 </body>
 </html>
