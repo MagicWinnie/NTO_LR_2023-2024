@@ -1,14 +1,14 @@
 import math
-import rospy
 import cv2
+import rospy
 import numpy as np
+from cv_bridge import CvBridge
 from clover import srv, long_callback
 from clover.srv import SetLEDEffect
-from cv_bridge import CvBridge
-from sensor_msgs.msg import Image, CameraInfo
+from tf2_ros import Buffer, TransformListener
 from tf2_geometry_msgs import PointStamped
+from sensor_msgs.msg import Image, CameraInfo
 from std_srvs.srv import Trigger
-import tf2_ros
 from statistics import mean
 
 
@@ -46,7 +46,7 @@ colors = {
     "red": {"low": (0, 255, 255), "high": (12, 255, 255), "color": (0, 30, 127)},
     "white": {"low": (0, 0, 255), "high": (0, 0, 255), "color": (127, 127, 127)},
 }
-# figures
+# figures info
 figures = {
     "pentagon": {"green": {"x": [], "y": []}, "red": {"x": [], "y": []}},
     "circle": {"yellow": {"x": [], "y": []}, "white": {"x": [], "y": []}},
@@ -56,8 +56,8 @@ figures = {
 }
 # inits
 bridge = CvBridge()
-tf_buffer = tf2_ros.Buffer()
-listener = tf2_ros.TransformListener(tf_buffer)
+tf_buffer = Buffer()
+listener = TransformListener(tf_buffer)
 image_pub = rospy.Publisher("FlyingGOAT/result", Image, queue_size=1)
 # read camera info
 camera_info = rospy.wait_for_message("main_camera/camera_info", CameraInfo)
@@ -79,13 +79,14 @@ def img_callback(msg):
     percent = 0.2
     image = bridge.imgmsg_to_cv2(msg, "bgr8")
 
+    # draw area in which everything is recognized
     image_to_publish = image.copy()
     min_y, max_y = int(percent * image.shape[0]), int((1 - percent) * image.shape[0])
     min_x, max_x = int(1.5 * percent * image.shape[1]), int((1 - 1.5 * percent) * image.shape[1])
-    cv2.line(image_to_publish, (min_x, min_y), (min_x, max_y), (255, 0, 0), 2)
-    cv2.line(image_to_publish, (min_x, max_y), (max_x, max_y), (255, 0, 0), 2)
-    cv2.line(image_to_publish, (max_x, max_y), (max_x, min_y), (255, 0, 0), 2)
-    cv2.line(image_to_publish, (max_x, min_y), (min_x, min_y), (255, 0, 0), 2)
+    cv2.line(image_to_publish, (min_x, min_y), (min_x, max_y), (190, 190, 190), 2)
+    cv2.line(image_to_publish, (min_x, max_y), (max_x, max_y), (190, 190, 190), 2)
+    cv2.line(image_to_publish, (max_x, max_y), (max_x, min_y), (190, 190, 190), 2)
+    cv2.line(image_to_publish, (max_x, min_y), (min_x, min_y), (190, 190, 190), 2)
 
     if do_recognition:
         set_effect(effect="blink", r=255, g=255, b=0)
@@ -134,11 +135,7 @@ def img_callback(msg):
                         dist_coeffs,
                     )
                     cX_map, cY_map, _ = transform_xyz_yaw(
-                        tvec[0][0],
-                        tvec[1][0],
-                        tvec[2][0],
-                        "main_camera_optical",
-                        "aruco_map",
+                        tvec[0][0], tvec[1][0], tvec[2][0], "main_camera_optical", "aruco_map"
                     )
 
                     cX_map, cY_map = round(cX_map, 3), round(cY_map, 3)
@@ -147,6 +144,7 @@ def img_callback(msg):
 
                     figures[shape][color]["x"].append(cX_map)
                     figures[shape][color]["y"].append(cY_map)
+
         set_effect(r=0, g=255, b=0)
 
     if image_pub.get_num_connections() > 0:
@@ -159,7 +157,6 @@ image_sub = rospy.Subscriber("main_camera/image_raw", Image, img_callback, queue
 def transform_xyz_yaw(x, y, z, framefrom, frameto):
     point_from = PointStamped()
     point_from.header.frame_id = framefrom
-    # point_from.header.stamp = rospy.get_rostime()
     point_from.point.x = x
     point_from.point.y = y
     point_from.point.z = z
@@ -169,37 +166,32 @@ def transform_xyz_yaw(x, y, z, framefrom, frameto):
 
 SAFE_Z = 1.2  # safe altitude to fly (in meters)
 
-# takeoff (#1)
+# takeoff
 set_effect(effect="blink", r=0, g=0, b=255)
 navigate_wait(0, 0, SAFE_Z, frame_id="body", auto_arm=True)
-rospy.sleep(1)
-# use green color while flying (#2)
+# use green color while flying
 set_effect(r=0, g=255, b=0)
 
 do_recognition = True
+# fly all the map
 navigate_wait(0.0, 5.2, SAFE_Z, speed=0.2, frame_id="aruco_map")
-rospy.sleep(1)
 navigate_wait(1.2, 5.2, SAFE_Z, speed=0.2, frame_id="aruco_map")
-rospy.sleep(1)
 navigate_wait(1.2, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
-rospy.sleep(1)
 navigate_wait(2.4, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
-rospy.sleep(1)
 navigate_wait(2.4, 5.2, SAFE_Z, speed=0.2, frame_id="aruco_map")
-rospy.sleep(1)
 navigate_wait(3.2, 5.2, SAFE_Z, speed=0.2, frame_id="aruco_map")
-rospy.sleep(1)
 navigate_wait(3.2, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
-rospy.sleep(1)
 do_recognition = False
 set_effect(r=0, g=255, b=0)
 
-# move to blue hexagon and land
+# move to blue hexagon
 x_hexagon, y_hexagon = mean(figures["hexagon"]["blue"]["x"]), mean(figures["hexagon"]["blue"]["y"])
 navigate_wait(x_hexagon, y_hexagon, SAFE_Z, speed=0.2, frame_id="aruco_map")
 
+# get lower
 set_effect(effect="blink", r=255, g=0, b=0)
 navigate_wait(x_hexagon, y_hexagon, 0.6, speed=0.2, frame_id="aruco_map")
+# and finally land
 set_velocity(vx=0, vy=0, vz=-0.4, frame_id="body")
 rospy.sleep(3)
 land_wait()
@@ -207,7 +199,7 @@ land_wait()
 # turn off led
 set_effect(r=0, g=0, b=0)
 
-# write result.txt
+# print and write the report
 result = ""
 for i, (shape, colors) in enumerate(figures.items()):
     result += f"{i + 1}) {shape.capitalize()} - {len(colors)}, Colors - "
