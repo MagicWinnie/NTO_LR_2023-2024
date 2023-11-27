@@ -145,8 +145,6 @@ def img_callback(msg):
                     figures[shape][color]["x"].append(cX_map)
                     figures[shape][color]["y"].append(cY_map)
 
-        set_effect(r=0, g=255, b=0)
-
     if image_pub.get_num_connections() > 0:
         image_pub.publish(bridge.cv2_to_imgmsg(image_to_publish, "bgr8"))
 
@@ -187,10 +185,10 @@ set_effect(r=0, g=255, b=0)
 # move to blue hexagon
 x_hexagon, y_hexagon = mean(figures["hexagon"]["blue"]["x"]), mean(figures["hexagon"]["blue"]["y"])
 navigate_wait(x_hexagon, y_hexagon, SAFE_Z, speed=0.2, frame_id="aruco_map")
-
+rospy.sleep(1)
 # get lower
 set_effect(effect="blink", r=255, g=0, b=0)
-navigate_wait(x_hexagon, y_hexagon, 0.6, speed=0.2, frame_id="aruco_map")
+navigate_wait(x_hexagon, y_hexagon, 0.4, speed=0.2, frame_id="aruco_map")
 # and finally land
 set_velocity(vx=0, vy=0, vz=-0.4, frame_id="body")
 rospy.sleep(3)
