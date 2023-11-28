@@ -10,7 +10,6 @@ PATH_TO_CATKIN_WS = "/home/dmitriy/clover_ros/"
 files = [
     "/home/dmitriy/clover_ros/catkin_ws/src/clover/clover/launch/clover.launch",
     "/home/dmitriy/clover_ros/catkin_ws/src/clover/clover/launch/aruco.launch",
-    "/home/dmitriy/clover_ros/catkin_ws/src/clover/clover/launch/led.launch",
     "/home/dmitriy/clover_ros/catkin_ws/src/clover/aruco_pose/map/map_flying_goat.txt",
     "/home/dmitriy/clover_ros/catkin_ws/src/clover/clover_simulation/launch/simulator.launch",
     "/home/dmitriy/clover_ros/catkin_ws/src/clover/clover_simulation/resources/worlds/nto_flying_goat.world",
