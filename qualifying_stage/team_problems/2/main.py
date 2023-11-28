@@ -89,8 +89,6 @@ def img_callback(msg):
     cv2.line(image_to_publish, (max_x, min_y), (min_x, min_y), (190, 190, 190), 2)
 
     if do_recognition:
-        set_effect(effect="blink", r=255, g=255, b=0)
-
         hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
         for color, values in colors.items():
             mask = cv2.inRange(hsv, values["low"], values["high"])
@@ -141,6 +139,7 @@ def img_callback(msg):
                     cX_map, cY_map = round(cX_map, 3), round(cY_map, 3)
                     if not figures[shape][color]["x"]:
                         print(f"{color} {shape}, coords = ({cX_map}, {cY_map})")
+                        set_effect(effect="flash", r=255, g=255, b=0)
 
                     figures[shape][color]["x"].append(cX_map)
                     figures[shape][color]["y"].append(cY_map)
