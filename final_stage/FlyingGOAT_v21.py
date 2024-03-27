@@ -51,9 +51,12 @@ def talk_to_server(number) -> ServerResponse:
         return ServerResponse.NOT_FOUND
 
     curr_time_raw, park_time_raw, status = data.split(";")
+    curr_time_raw = curr_time_raw.strip()
+    park_time_raw = park_time_raw.strip()
+    status = status.strip()
 
     curr_time = datetime.strptime(curr_time_raw, "%H:%M:%S")
-    park_time = datetime.strptime(curr_time_raw, "%H:%M:%S")
+    park_time = datetime.strptime(park_time_raw, "%H:%M:%S")
 
     if status == "not paid" and (curr_time - park_time).seconds > 900:
         return ServerResponse.TICKET
@@ -287,7 +290,8 @@ def img_callback(msg):
                 )
                 confs = plate_number1["conf"] + plate_number2["conf"]
                 texts = plate_number1["text"] + plate_number2["text"]
-                confs_texts = [(conf, text) for conf, text in zip(confs, texts) if conf != -1 and len(text.strip()) == 6]
+                confs_texts = [(conf, text) for conf, text in zip(confs, texts) if
+                               conf != -1 and len(text.strip()) == 6]
                 if confs_texts:
                     confs_texts.sort(key=lambda pair: pair[0])
                     confs, texts = zip(*confs_texts)
@@ -338,7 +342,7 @@ def img_callback(msg):
         image_pub.publish(bridge.cv2_to_imgmsg(image_to_publish, "bgr8"))
 
 
-image_sub = rospy.Subscriber("main_camera/image_raw", Image, img_callback)
+image_sub = rospy.Subscriber("main_camera/image_raw", Image, img_callback, queue_size=10, buff_size=320 * 240 * 3 * 10)
 
 
 def transform_xyz_yaw(x: float, y: float, z: float, frame_from: str, frame_to: str) -> Tuple[float, float, float]:
