@@ -1,0 +1,16 @@
+material nto_flying_goat/K404EK
+{
+    technique
+    {
+        pass
+        {
+            alpha_rejection greater 128
+            texture_unit
+            {
+                texture K404EK.png
+                filtering none
+                scale 1.0 1.0
+            }
+        }
+    }
+}

@@ -1,0 +1,16 @@
+material nto_flying_goat/A010MP
+{
+    technique
+    {
+        pass
+        {
+            alpha_rejection greater 128
+            texture_unit
+            {
+                texture A010MP.png
+                filtering none
+                scale 1.0 1.0
+            }
+        }
+    }
+}

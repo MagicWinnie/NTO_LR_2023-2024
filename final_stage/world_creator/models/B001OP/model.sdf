@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<sdf version="1.5">
+    <model name="B001OP">
+        <static>true</static>
+        <link name="link">
+            <pose>0 0 1e-3 0 0 0</pose>
+            <visual name="visual">
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <box>
+                        <size>0.27335 0.35 0.01</size>
+                    </box>
+                </geometry>
+                <material>
+                    <script>
+                        <uri>model://B001OP/materials/scripts</uri>
+                        <uri>model://B001OP/materials/textures</uri>
+                        <name>nto_flying_goat/B001OP</name>
+                    </script>
+                </material>
+            </visual>
+        </link>
+    </model>
+</sdf>

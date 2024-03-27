@@ -1,0 +1,16 @@
+material nto_flying_goat/K666AA
+{
+    technique
+    {
+        pass
+        {
+            alpha_rejection greater 128
+            texture_unit
+            {
+                texture K666AA.png
+                filtering none
+                scale 1.0 1.0
+            }
+        }
+    }
+}
