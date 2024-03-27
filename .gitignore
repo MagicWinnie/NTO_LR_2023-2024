@@ -3,6 +3,7 @@ qualifying_stage/engineer_programmer/5/alphabet_italic
 *.mp4
 
 .vscode/
+.idea/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
