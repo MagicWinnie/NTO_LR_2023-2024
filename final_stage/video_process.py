@@ -107,9 +107,9 @@ def correct_number(number: str) -> str:
 
 # cap = cv2.VideoCapture("/home/dmitriy/2024-03-26 13-50-33.mp4")
 # cap = cv2.VideoCapture("/home/dmitriy/Videos/nto_day1_lr.mp4")
-cap = cv2.VideoCapture("/home/dmitriy/2024-03-27 11-57-45.mp4")
+cap = cv2.VideoCapture("/home/dmitriy/2024-03-27 13-21-58.mp4")
 
-percent = 0.08
+percent = 0.4
 
 counter = 0
 numbers = set()
@@ -129,9 +129,9 @@ while cap.isOpened():
     image_text_rec = image.copy()
     image = adjust_contrast_brightness(image, contrast=3)
 
-    if counter > 180 and counter % 2 == 0:
+    if counter > 200 and counter % 2 == 0:
         min_y, max_y = int(percent * image.shape[0]), int((1 - percent) * image.shape[0])
-        min_x, max_x = int(1.5 * percent * image.shape[1]), int((1 - 1.5 * percent) * image.shape[1])
+        min_x, max_x = int(0.7 * percent * image.shape[1]), int((1 - 0.7 * percent) * image.shape[1])
         cv2.line(image_to_publish, (min_x, min_y), (min_x, max_y), (190, 190, 190), 2)
         cv2.line(image_to_publish, (min_x, max_y), (max_x, max_y), (190, 190, 190), 2)
         cv2.line(image_to_publish, (max_x, max_y), (max_x, min_y), (190, 190, 190), 2)
@@ -148,8 +148,11 @@ while cap.isOpened():
         contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[-2:]
         for contour in contours:
             bx, by, bw, bh = cv2.boundingRect(contour)
-            if bx < min_x or (bx + bw) > max_x or by < min_y or (by + bh) > max_y:
+            center_x = bx + bw / 2
+            center_y = by + bh / 2
+            if center_x < min_x or center_x > max_x or center_y < min_y or center_y > max_y:
                 continue
+            cv2.circle(image_to_publish, (int(center_x), int(center_y)), 3, (0, 255, 0), -1)
 
             aspect = bw / bh
             eps = abs(1 - aspect)

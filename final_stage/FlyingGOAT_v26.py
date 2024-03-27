@@ -36,7 +36,11 @@ class Zone(Enum):
     ZONE_2: str = "Zone 2"
 
 
+raw_responses = open("raw_responses.txt", "w")
+
+
 def talk_to_server(number) -> ServerResponse:
+    global raw_responses
     data = str.encode(number)
 
     tcp_socket.send(data)
@@ -45,7 +49,7 @@ def talk_to_server(number) -> ServerResponse:
     data = bytes.decode(data)
     data = data.strip()
 
-    print("SERVER:", data)
+    raw_responses.write(data + "\n")
 
     if data == "car not found":
         return ServerResponse.NOT_FOUND
@@ -212,7 +216,7 @@ curr_zone: Zone = Zone.ZONE_1
 @long_callback
 def img_callback(msg):
     global counter, cars, threshold_coord, curr_zone, do_recognition
-    percent = 0.08
+    percent = 0.4
     image = bridge.imgmsg_to_cv2(msg, "bgr8")
 
     image_to_publish = image.copy()
@@ -223,7 +227,7 @@ def img_callback(msg):
     image_to_publish = image.copy()
     try:
         min_y, max_y = int(percent * image.shape[0]), int((1 - percent) * image.shape[0])
-        min_x, max_x = int(1.5 * percent * image.shape[1]), int((1 - 1.5 * percent) * image.shape[1])
+        min_x, max_x = int(0.7 * percent * image.shape[1]), int((1 - 0.7 * percent) * image.shape[1])
         cv2.line(image_to_publish, (min_x, min_y), (min_x, max_y), (190, 190, 190), 2)
         cv2.line(image_to_publish, (min_x, max_y), (max_x, max_y), (190, 190, 190), 2)
         cv2.line(image_to_publish, (max_x, max_y), (max_x, min_y), (190, 190, 190), 2)
@@ -241,8 +245,11 @@ def img_callback(msg):
                 image_pub_thresh.publish(bridge.cv2_to_imgmsg(cv2.cvtColor(thresh, cv2.COLOR_GRAY2BGR), "bgr8"))
             for contour in contours:
                 bx, by, bw, bh = cv2.boundingRect(contour)
-                if bx < min_x or (bx + bw) > max_x or by < min_y or (by + bh) > max_y:
+                center_x = bx + bw / 2
+                center_y = by + bh / 2
+                if center_x < min_x or center_x > max_x or center_y < min_y or center_y > max_y:
                     continue
+                cv2.circle(image_to_publish, (int(center_x), int(center_y)), 3, (0, 255, 0), -1)
 
                 aspect = bw / bh
                 eps = abs(1 - aspect)
@@ -342,7 +349,7 @@ def img_callback(msg):
         image_pub.publish(bridge.cv2_to_imgmsg(image_to_publish, "bgr8"))
 
 
-image_sub = rospy.Subscriber("main_camera/image_raw", Image, img_callback, queue_size=10, buff_size=320 * 240 * 3 * 10)
+image_sub = rospy.Subscriber("main_camera/image_raw", Image, img_callback, queue_size=10, buff_size=320 * 240 * 3 * 50)
 
 
 def transform_xyz_yaw(x: float, y: float, z: float, frame_from: str, frame_to: str) -> Tuple[float, float, float]:
@@ -371,10 +378,11 @@ SAFE_Z = 1.5  # safe altitude to fly (in meters)
 
 # takeoff
 navigate_wait(0, 0, SAFE_Z, frame_id="body", auto_arm=True)
+navigate_wait(-0.2, 0, SAFE_Z, frame_id="aruco_map")
 
 do_recognition = True
 # fly all the map
-navigate_wait(0.0, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
+navigate_wait(-0.2, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(0.75, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 curr_zone = Zone.ROAD
 navigate_wait(0.75, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
@@ -385,9 +393,8 @@ navigate_wait(2.25, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(3.0, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(3.0, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 curr_zone = Zone.ZONE_2
-navigate_wait(3.8, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
-navigate_wait(3.8, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
-do_recognition = False
+navigate_wait(3.95, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
+navigate_wait(3.95, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 
 navigate_wait(0, 0, SAFE_Z, speed=0.3, frame_id="aruco_map")
 rospy.sleep(1)
@@ -397,7 +404,12 @@ ind = 0
 for car in cars:
     if car.zone != Zone.ROAD:
         result = talk_to_server(car.plate)
-        print(f"{ind + 1}. {car.plate}, car on {car.zone.value}, {result.value}")
+        if result == ServerResponse.NOT_FOUND:
+            print(f"{ind + 1}. {car.plate}, car on {car.zone.value}, {ServerResponse.NOT_TICKET.value}")
+        else:
+            print(f"{ind + 1}. {car.plate}, car on {car.zone.value}, {result.value}")
     else:
         print(f"{ind + 1}. {car.plate}, car on {car.zone.value}")
     ind += 1
+
+raw_responses.close()
