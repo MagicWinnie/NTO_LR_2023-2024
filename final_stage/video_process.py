@@ -107,7 +107,7 @@ def correct_number(number: str) -> str:
 
 # cap = cv2.VideoCapture("/home/dmitriy/2024-03-26 13-50-33.mp4")
 # cap = cv2.VideoCapture("/home/dmitriy/Videos/nto_day1_lr.mp4")
-cap = cv2.VideoCapture("/home/dmitriy/Videos/nto_day2_lr.mp4")
+cap = cv2.VideoCapture("/home/dmitriy/2024-03-27 11-57-45.mp4")
 
 percent = 0.08
 
@@ -129,7 +129,7 @@ while cap.isOpened():
     image_text_rec = image.copy()
     image = adjust_contrast_brightness(image, contrast=3)
 
-    if counter > 2000 and counter % 2 == 0:
+    if counter > 180 and counter % 2 == 0:
         min_y, max_y = int(percent * image.shape[0]), int((1 - percent) * image.shape[0])
         min_x, max_x = int(1.5 * percent * image.shape[1]), int((1 - 1.5 * percent) * image.shape[1])
         cv2.line(image_to_publish, (min_x, min_y), (min_x, max_y), (190, 190, 190), 2)
@@ -142,7 +142,7 @@ while cap.isOpened():
 
         thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
         thresh = cv2.erode(thresh, np.ones((8, 8), dtype=np.uint8))
-        thresh = cv2.dilate(thresh, np.ones((3, 3), dtype=np.uint8))
+        thresh = cv2.dilate(thresh, np.ones((7, 7), dtype=np.uint8))
         thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, np.ones((11, 11), dtype=np.uint8))
         thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, np.ones((5, 5), dtype=np.uint8))
         contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[-2:]
@@ -157,7 +157,7 @@ while cap.isOpened():
                 continue
 
             area = cv2.contourArea(contour)
-            if area < 8000 or area > 14000:
+            if area < 5000 or area > 13000:
                 continue
 
             rect = cv2.minAreaRect(contour)
@@ -178,7 +178,7 @@ while cap.isOpened():
 
             cropped_gray = cv2.cvtColor(cropped, cv2.COLOR_BGR2GRAY)
             cropped_thresh = cv2.adaptiveThreshold(
-                cropped_gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 5, 12
+                cropped_gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 5, 14
             )
             cropped_thresh = cv2.erode(cropped_thresh, np.ones((2, 2), dtype=np.uint8))
 
@@ -198,13 +198,13 @@ while cap.isOpened():
             )
             confs = plate_number1["conf"] + plate_number2["conf"]
             texts = plate_number1["text"] + plate_number2["text"]
-            confs_texts = [(conf, text) for conf, text in zip(confs, texts) if conf != -1 and len(text) == 6]
+            confs_texts = [(conf, text) for conf, text in zip(confs, texts) if conf != -1 and len(text.strip()) == 6]
             if confs_texts:
                 confs_texts.sort(key=lambda pair: pair[0])
                 confs, texts = zip(*confs_texts)
 
                 conf = confs[0]
-                text = texts[0]
+                text = texts[0].strip()
                 print(correct_number(text), conf)
 
         cv2.imshow("image_to_publish", image_to_publish)

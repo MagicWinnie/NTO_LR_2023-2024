@@ -227,10 +227,10 @@ def img_callback(msg):
         cv2.line(image_to_publish, (max_x, min_y), (min_x, min_y), (190, 190, 190), 2)
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-        if do_recognition and counter % 2 == 0:
+        if do_recognition:
             thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
             thresh = cv2.erode(thresh, np.ones((8, 8), dtype=np.uint8))
-            thresh = cv2.dilate(thresh, np.ones((3, 3), dtype=np.uint8))
+            thresh = cv2.dilate(thresh, np.ones((7, 7), dtype=np.uint8))
             thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, np.ones((11, 11), dtype=np.uint8))
             thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, np.ones((5, 5), dtype=np.uint8))
             contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[-2:]
@@ -247,7 +247,7 @@ def img_callback(msg):
                     continue
 
                 area = cv2.contourArea(contour)
-                if area < 8000 or area > 14000:
+                if area < 5000 or area > 14000:
                     continue
 
                 rect = cv2.minAreaRect(contour)
@@ -268,7 +268,7 @@ def img_callback(msg):
 
                 cropped_gray = cv2.cvtColor(cropped, cv2.COLOR_BGR2GRAY)
                 cropped_thresh = cv2.adaptiveThreshold(
-                    cropped_gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 5, 12
+                    cropped_gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 3, 14
                 )
                 cropped_thresh = cv2.erode(cropped_thresh, np.ones((2, 2), dtype=np.uint8))
 
@@ -287,13 +287,13 @@ def img_callback(msg):
                 )
                 confs = plate_number1["conf"] + plate_number2["conf"]
                 texts = plate_number1["text"] + plate_number2["text"]
-                confs_texts = [(conf, text) for conf, text in zip(confs, texts) if conf != -1 and len(text) == 6]
+                confs_texts = [(conf, text) for conf, text in zip(confs, texts) if conf != -1 and len(text.strip()) == 6]
                 if confs_texts:
                     confs_texts.sort(key=lambda pair: pair[0])
                     confs, texts = zip(*confs_texts)
 
                     conf = confs[0]
-                    text = texts[0]
+                    text = texts[0].strip()
 
                     text = correct_number(text)
                     print(text, conf)
