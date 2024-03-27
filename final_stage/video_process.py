@@ -1,3 +1,5 @@
+from typing import Dict
+
 import cv2
 import numpy as np
 import pytesseract
@@ -82,48 +84,30 @@ def rotate_image(mat, angle):
     return rotated_mat
 
 
-def correct_number(number):
-    def digit(ch):
-        # place for digit
-        if ch.isdigit():
-            return ch
-        if ch == "B":
-            return "8"
-        if ch == "O":
-            return "0"
-        if ch == "T":
-            return "1"
-        if ch == "A":
-            return "4"
-        return ch
+letters_to_map = "ABCEHKMOPTXY"
+mapped_letters = "480548409787"
 
-    def letter(ch):
-        # place for letter
-        if ch.isalpha():
-            return ch
-        if ch == "8":
-            return "B"
-        if ch == "0":
-            return "O"
-        if ch == "1":
-            return "T"
-        if ch == "4":
-            return "A"
-        return ch
+digits_to_map = "0123456789"
+mapped_digits = "OTXEAEOTBP"
 
+map_letters_to_digits = dict([(letters_to_map[i], mapped_letters[i]) for i in range(len(letters_to_map))])
+map_digits_to_letters = dict([(digits_to_map[i], mapped_digits[i]) for i in range(len(digits_to_map))])
+
+
+def correct_number(number: str) -> str:
     output = ""
-    output += letter(number[0])
-    output += digit(number[1])
-    output += digit(number[2])
-    output += digit(number[3])
-    output += letter(number[4])
-    output += letter(number[5])
+    output += map_digits_to_letters.get(number[0], number[0])
+    output += map_letters_to_digits.get(number[1], number[1])
+    output += map_letters_to_digits.get(number[2], number[2])
+    output += map_letters_to_digits.get(number[3], number[3])
+    output += map_digits_to_letters.get(number[4], number[4])
+    output += map_digits_to_letters.get(number[5], number[5])
     return output
 
 
 # cap = cv2.VideoCapture("/home/dmitriy/2024-03-26 13-50-33.mp4")
-cap = cv2.VideoCapture("/home/dmitriy/Videos/nto_day1_lr.mp4")
-# cap = cv2.VideoCapture("/home/dmitriy/Videos/nto_day2_lr.mp4")
+# cap = cv2.VideoCapture("/home/dmitriy/Videos/nto_day1_lr.mp4")
+cap = cv2.VideoCapture("/home/dmitriy/Videos/nto_day2_lr.mp4")
 
 percent = 0.08
 
@@ -145,7 +129,7 @@ while cap.isOpened():
     image_text_rec = image.copy()
     image = adjust_contrast_brightness(image, contrast=3)
 
-    if counter % 2 == 0:
+    if counter > 2000 and counter % 2 == 0:
         min_y, max_y = int(percent * image.shape[0]), int((1 - percent) * image.shape[0])
         min_x, max_x = int(1.5 * percent * image.shape[1]), int((1 - 1.5 * percent) * image.shape[1])
         cv2.line(image_to_publish, (min_x, min_y), (min_x, max_y), (190, 190, 190), 2)
@@ -199,34 +183,28 @@ while cap.isOpened():
             cropped_thresh = cv2.erode(cropped_thresh, np.ones((2, 2), dtype=np.uint8))
 
             cv2.imshow("cropped", cropped_thresh)
-            plate_number1 = pytesseract.image_to_data(
+            plate_number1: Dict = pytesseract.image_to_data(
                 cropped_thresh,
                 lang="eng",
                 config="--oem 0 --psm 11 -c tessedit_char_whitelist=ABEKMHOPCTYX0123456789",
-                output_type="data.frame"
+                output_type="dict"
             )
             cropped_thresh = rotate_image(cropped_thresh, 180)
-            plate_number2 = pytesseract.image_to_data(
+            plate_number2: Dict = pytesseract.image_to_data(
                 cropped_thresh,
                 lang="eng",
                 config="--oem 0 --psm 11 -c tessedit_char_whitelist=ABEKMHOPCTYX0123456789",
-                output_type="data.frame"
+                output_type="dict"
             )
-            conf = -1
-            text = ""
-            plate_number1 = plate_number1[plate_number1.text.apply(lambda x: len(str(x).strip()) == 6)]
-            if not plate_number1.empty:
-                row = plate_number1.loc[plate_number1.conf.idxmax()]
-                if row.conf > conf and "." not in str(row.text):
-                    conf = row.conf
-                    text = str(row.text).strip()
-            plate_number2 = plate_number2[plate_number2.text.apply(lambda x: len(str(x).strip()) == 6)]
-            if not plate_number2.empty:
-                row = plate_number2.loc[plate_number2.conf.idxmax()]
-                if row.conf > conf and "." not in str(row.text):
-                    conf = row.conf
-                    text = str(row.text).strip()
-            if conf > 50:
+            confs = plate_number1["conf"] + plate_number2["conf"]
+            texts = plate_number1["text"] + plate_number2["text"]
+            confs_texts = [(conf, text) for conf, text in zip(confs, texts) if conf != -1 and len(text) == 6]
+            if confs_texts:
+                confs_texts.sort(key=lambda pair: pair[0])
+                confs, texts = zip(*confs_texts)
+
+                conf = confs[0]
+                text = texts[0]
                 print(correct_number(text), conf)
 
         cv2.imshow("image_to_publish", image_to_publish)

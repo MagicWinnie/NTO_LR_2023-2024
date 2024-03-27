@@ -1,4 +1,8 @@
 import math
+import socket
+from datetime import datetime
+from enum import Enum
+from typing import List, Tuple, Dict
 
 import cv2
 import numpy as np
@@ -12,6 +16,50 @@ from std_srvs.srv import Trigger
 from tf2_geometry_msgs import PointStamped
 from tf2_ros import Buffer, TransformListener
 
+host = '192.168.11.2'
+port = 12345
+addr = (host, port)
+
+tcp_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+tcp_socket.connect(addr)
+
+
+class ServerResponse(Enum):
+    NOT_FOUND: str = "not found"
+    TICKET: str = "ticket"
+    NOT_TICKET: str = "not ticket"
+
+
+class Zone(Enum):
+    ZONE_1: str = "Zone 1"
+    ROAD: str = "Road"
+    ZONE_2: str = "Zone 2"
+
+
+def talk_to_server(number) -> ServerResponse:
+    data = str.encode(number)
+
+    tcp_socket.send(data)
+
+    data = tcp_socket.recv(1024)
+    data = bytes.decode(data)
+    data = data.strip()
+
+    print("SERVER:", data)
+
+    if data == "car not found":
+        return ServerResponse.NOT_FOUND
+
+    curr_time_raw, park_time_raw, status = data.split(";")
+
+    curr_time = datetime.strptime(curr_time_raw, "%H:%M:%S")
+    park_time = datetime.strptime(curr_time_raw, "%H:%M:%S")
+
+    if status == "not paid" and (curr_time - park_time).seconds > 900:
+        return ServerResponse.TICKET
+    return ServerResponse.NOT_TICKET
+
+
 rospy.init_node("FlyingGOAT")
 
 get_telemetry = rospy.ServiceProxy("get_telemetry", srv.GetTelemetry)
@@ -21,7 +69,8 @@ set_effect = rospy.ServiceProxy("led/set_effect", SetLEDEffect)
 land = rospy.ServiceProxy("land", Trigger)
 
 
-def navigate_wait(x=0.0, y=0.0, z=0.0, yaw=float("nan"), speed=0.5, frame_id="", auto_arm=False, tolerance=0.1):
+def navigate_wait(x: float = 0, y: float = 0, z: float = 0, yaw: float = float("nan"), speed: float = 0.5,
+                  frame_id: str = "", auto_arm: bool = False, tolerance: float = 0.1) -> None:
     navigate(x=x, y=y, z=z, yaw=yaw, speed=speed, frame_id=frame_id, auto_arm=auto_arm)
 
     while not rospy.is_shutdown():
@@ -31,7 +80,7 @@ def navigate_wait(x=0.0, y=0.0, z=0.0, yaw=float("nan"), speed=0.5, frame_id="",
         rospy.sleep(0.2)
 
 
-def land_wait():
+def land_wait() -> None:
     land()
     while get_telemetry().armed:
         rospy.sleep(0.2)
@@ -61,16 +110,15 @@ counter = 0
 
 
 def get_undistorted_image(cv2_image):
-    # Чтение из файла
     h, w = cv2_image.shape[:2]
-    # Получение исправленной матрицы
+
     newcameramtx, roi = cv2.getOptimalNewCameraMatrix(camera_matrix, dist_coeffs, (w, h), 1, (w, h))
-    dst = cv2.undistort(cv2_image, camera_matrix, dist_coeffs, None, newcameramtx)  # Исправление изображение
+    dst = cv2.undistort(cv2_image, camera_matrix, dist_coeffs, None, newcameramtx)
     x, y, w, h = roi
     dst = dst[y: y + h, x: x + w]
     height_or, width_or, depth_or = cv2_image.shape
     height_un, width_un, depth_un = dst.shape
-    # Возвращение к исходному размеру
+
     frame = cv2.resize(dst, (0, 0), fx=(width_or / width_un), fy=(height_or / height_un))
     return frame
 
@@ -85,11 +133,10 @@ def adjust_contrast_brightness(img, contrast: float = 1.0, brightness: int = 0):
     return cv2.addWeighted(img, contrast, img, 0, brightness)
 
 
-def rotate_image(mat, angle):
+def rotate_image(mat, angle: float):
     """
     Rotates an image (angle in degrees) and expands image to avoid cropping
     """
-
     height, width = mat.shape[:2]  # image shape has 3 dimensions
     image_center = (
         width / 2,
@@ -115,74 +162,55 @@ def rotate_image(mat, angle):
     return rotated_mat
 
 
-def correct_number(number):
-    def digit(ch):
-        # place for digit
-        if ch.isdigit():
-            return ch
-        if ch == "B":
-            return "8"
-        if ch == "O":
-            return "0"
-        if ch == "T":
-            return "1"
-        if ch == "A":
-            return "4"
-        return ch
+letters_to_map = "ABCEHKMOPTXY"
+mapped_letters = "480548409787"
 
-    def letter(ch):
-        # place for letter
-        if ch.isalpha():
-            return ch
-        if ch == "8":
-            return "B"
-        if ch == "0":
-            return "O"
-        if ch == "1":
-            return "T"
-        if ch == "4":
-            return "A"
-        return ch
+digits_to_map = "0123456789"
+mapped_digits = "OTXEAEOTBP"
 
+map_letters_to_digits = dict([(letters_to_map[i], mapped_letters[i]) for i in range(len(letters_to_map))])
+map_digits_to_letters = dict([(digits_to_map[i], mapped_digits[i]) for i in range(len(digits_to_map))])
+
+
+def correct_number(number: str) -> str:
     output = ""
-    output += letter(number[0])
-    output += digit(number[1])
-    output += digit(number[2])
-    output += digit(number[3])
-    output += letter(number[4])
-    output += letter(number[5])
+    output += map_digits_to_letters.get(number[0], number[0])
+    output += map_letters_to_digits.get(number[1], number[1])
+    output += map_letters_to_digits.get(number[2], number[2])
+    output += map_letters_to_digits.get(number[3], number[3])
+    output += map_digits_to_letters.get(number[4], number[4])
+    output += map_digits_to_letters.get(number[5], number[5])
     return output
 
 
 class Car:
-    def __init__(self, zone):
-        self.x_sum = 0
-        self.y_sum = 0
-        self.count = 0
-        self.plate = ""
-        self.conf = -1
-        self.zone = zone
+    def __init__(self, zone: Zone) -> None:
+        self.x_sum: float = 0
+        self.y_sum: float = 0
+        self.count: int = 0
+        self.plate: str = ""
+        self.conf: float = -1
+        self.ticket: str = ""
+        self.zone: Zone = zone
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Car({self.x_sum}, {self.y_sum}, {self.count}, {self.plate}, {self.conf})"
 
 
-def distance(x1, y1, x2, y2):
+def distance(x1: float, y1: float, x2: float, y2: float) -> float:
     return ((x1 - x2) ** 2 + (y1 - y2) ** 2) ** 0.5
 
 
-cars = []
-threshold_coord = 0.4
-curr_zone = "Zone 1"
+cars: List[Car] = []
+threshold_coord: float = 0.4
+curr_zone: Zone = Zone.ZONE_1
 
 
 @long_callback
 def img_callback(msg):
-    global counter, cars, threshold_coord, curr_zone
+    global counter, cars, threshold_coord, curr_zone, do_recognition
     percent = 0.08
     image = bridge.imgmsg_to_cv2(msg, "bgr8")
-
-    # image = get_undistorted_image(image)
 
     image_to_publish = image.copy()
     image_text_rec = image.copy()
@@ -244,36 +272,29 @@ def img_callback(msg):
                 )
                 cropped_thresh = cv2.erode(cropped_thresh, np.ones((2, 2), dtype=np.uint8))
 
-                cv2.imshow("cropped", cropped_thresh)
-                plate_number1 = pytesseract.image_to_data(
+                plate_number1: Dict = pytesseract.image_to_data(
                     cropped_thresh,
                     lang="eng",
                     config="--oem 0 --psm 11 -c tessedit_char_whitelist=ABEKMHOPCTYX0123456789",
-                    output_type="data.frame"
+                    output_type="dict"
                 )
                 cropped_thresh = rotate_image(cropped_thresh, 180)
-                plate_number2 = pytesseract.image_to_data(
+                plate_number2: Dict = pytesseract.image_to_data(
                     cropped_thresh,
                     lang="eng",
                     config="--oem 0 --psm 11 -c tessedit_char_whitelist=ABEKMHOPCTYX0123456789",
-                    output_type="data.frame"
+                    output_type="dict"
                 )
-                conf = -1
-                text = ""
-                plate_number1 = plate_number1[plate_number1.text.apply(lambda x: len(str(x).strip()) == 6)]
-                if not plate_number1.empty:
-                    row = plate_number1.loc[plate_number1.conf.idxmax()]
-                    if row.conf > conf and "." not in str(row.text):
-                        conf = row.conf
-                        text = str(row.text).strip()
-                plate_number2 = plate_number2[plate_number2.text.apply(lambda x: len(str(x).strip()) == 6)]
-                if not plate_number2.empty:
-                    row = plate_number2.loc[plate_number2.conf.idxmax()]
-                    if row.conf > conf and "." not in str(row.text):
-                        conf = row.conf
-                        text = str(row.text).strip()
+                confs = plate_number1["conf"] + plate_number2["conf"]
+                texts = plate_number1["text"] + plate_number2["text"]
+                confs_texts = [(conf, text) for conf, text in zip(confs, texts) if conf != -1 and len(text) == 6]
+                if confs_texts:
+                    confs_texts.sort(key=lambda pair: pair[0])
+                    confs, texts = zip(*confs_texts)
 
-                if text:
+                    conf = confs[0]
+                    text = texts[0]
+
                     text = correct_number(text)
                     print(text, conf)
 
@@ -320,17 +341,28 @@ def img_callback(msg):
 image_sub = rospy.Subscriber("main_camera/image_raw", Image, img_callback)
 
 
-def transform_xyz_yaw(x, y, z, framefrom, frameto):
+def transform_xyz_yaw(x: float, y: float, z: float, frame_from: str, frame_to: str) -> Tuple[float, float, float]:
     point_from = PointStamped()
-    point_from.header.frame_id = framefrom
+    point_from.header.frame_id = frame_from
     point_from.point.x = x
     point_from.point.y = y
     point_from.point.z = z
-    point_to = tf_buffer.transform(point_from, frameto, rospy.Duration(0.2))
+    point_to = tf_buffer.transform(point_from, frame_to, rospy.Duration(0.2))
     return point_to.point.x, point_to.point.y, point_to.point.z
 
 
-#### CHECK THIS VALUE!!!!! ####
+def explore_map(field_length: float = 5.3, field_width: float = 3.95, number_of_lines: int = 12,
+                fly_height: float = 1.5,
+                fly_speed: float = 0.2) -> None:
+    global curr_zone
+    for i in range(number_of_lines + 1):
+        if i == 2:
+            curr_zone = Zone.ROAD
+        current_width = field_width / (number_of_lines / 2) * ((i + 1) // 2)
+        current_length = (field_length - 0.3) * (((i + 2) // 2) % 2) + 0.3
+        navigate_wait(current_width, current_length, fly_height, speed=fly_speed, frame_id="aruco_map")
+
+
 SAFE_Z = 1.5  # safe altitude to fly (in meters)
 
 # takeoff
@@ -340,7 +372,7 @@ do_recognition = True
 # fly all the map
 navigate_wait(0.0, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(0.75, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
-curr_zone = "Road"
+curr_zone = Zone.ROAD
 navigate_wait(0.75, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(1.5, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(1.5, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
@@ -348,7 +380,7 @@ navigate_wait(2.25, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(2.25, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(3.0, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(3.0, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
-curr_zone = "Zone 2"
+curr_zone = Zone.ZONE_2
 navigate_wait(3.8, 5.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 navigate_wait(3.8, 0.3, SAFE_Z, speed=0.2, frame_id="aruco_map")
 do_recognition = False
@@ -359,5 +391,9 @@ land_wait()
 
 ind = 0
 for car in cars:
-    print(f"{ind + 1}. {car.plate}, car on {car.zone}")
+    if car.zone != Zone.ROAD:
+        result = talk_to_server(car.plate)
+        print(f"{ind + 1}. {car.plate}, car on {car.zone.value}, {result.value}")
+    else:
+        print(f"{ind + 1}. {car.plate}, car on {car.zone.value}")
     ind += 1
