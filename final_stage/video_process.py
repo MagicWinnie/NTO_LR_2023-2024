@@ -3,6 +3,10 @@ from typing import Dict
 import cv2
 import numpy as np
 import pytesseract
+# import easyocr
+
+
+# reader = easyocr.Reader(['en'])
 
 camera_file = {
     "camera_matrix": {"data": [166.23942373, 0, 162.19011247, 0, 166.5880924, 109.82227736, 0, 0, 1]},
@@ -129,7 +133,7 @@ while cap.isOpened():
     image_text_rec = image.copy()
     image = adjust_contrast_brightness(image, contrast=3)
 
-    if counter > 200 and counter % 2 == 0:
+    if do_recognition:
         min_y, max_y = int(percent * image.shape[0]), int((1 - percent) * image.shape[0])
         min_x, max_x = int(0.7 * percent * image.shape[1]), int((1 - 0.7 * percent) * image.shape[1])
         cv2.line(image_to_publish, (min_x, min_y), (min_x, max_y), (190, 190, 190), 2)
@@ -168,7 +172,7 @@ while cap.isOpened():
             box = np.intp(box)
             width = int(rect[1][0])
             height = int(rect[1][1])
-
+            
             src_pts = box.astype("float32")
             dst_pts = np.array([[0, height - 1],
                                 [0, 0],
@@ -186,6 +190,7 @@ while cap.isOpened():
             cropped_thresh = cv2.erode(cropped_thresh, np.ones((2, 2), dtype=np.uint8))
 
             cv2.imshow("cropped", cropped_thresh)
+            # result = reader.readtext(cropped_thresh)
             plate_number1: Dict = pytesseract.image_to_data(
                 cropped_thresh,
                 lang="eng",
@@ -193,6 +198,8 @@ while cap.isOpened():
                 output_type="dict"
             )
             cropped_thresh = rotate_image(cropped_thresh, 180)
+            # result += reader.readtext(cropped_thresh)
+            # print(max(result, key=lambda x: x[-1])[-2])
             plate_number2: Dict = pytesseract.image_to_data(
                 cropped_thresh,
                 lang="eng",
